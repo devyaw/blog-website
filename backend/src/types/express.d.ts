@@ -4,6 +4,9 @@ declare global {
   namespace Express {
     interface Request {
       redisClient : Redis;
+      userInfo: {
+        username: string;
+      };
     }
     }
 }

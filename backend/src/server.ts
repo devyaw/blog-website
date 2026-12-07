@@ -3,6 +3,7 @@ import 'dotenv/config'
 import type { Request, Response, NextFunction } from "express";
 import cors from 'cors'
 import helmet from 'helmet'
+import cookieParser from 'cookie-parser'
 import {Redis} from 'ioredis'
 import limiter from './middlewares/rateLimit.ts'
 import authRateLimiter from './middlewares/rateFlexible.ts'
@@ -27,6 +28,7 @@ app.use(cors())
 app.use(helmet())
 app.use(limiter)
 app.use(express.json());
+app.use(cookieParser());
 app.use((req: Request, res: Response, next: NextFunction) => {
   req.redisClient = redis;
   next();

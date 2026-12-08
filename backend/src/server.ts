@@ -8,6 +8,7 @@ import {Redis} from 'ioredis'
 import limiter from './middlewares/rateLimit.ts'
 import authRateLimiter from './middlewares/rateFlexible.ts'
 import authRoutes from './routes/authRoutes.ts'
+import blogRoutes from './routes/blogRoutes.ts'
 
 
 const redis = new Redis(String(process.env.redis_url));
@@ -34,7 +35,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 app.use((req: Request, res: Response, next: NextFunction) => {
-  authRateLimiter.consume(req.ip as string)
+ authRateLimiter.consume(req.ip as string)
     .then(() => {
       next();
     })
@@ -44,6 +45,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 });
 
 app.use("/auth", authRoutes);
+app.use("/blogs", blogRoutes);
 
 const PORT = String(process.env.port);
 

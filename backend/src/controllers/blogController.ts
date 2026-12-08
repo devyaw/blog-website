@@ -4,7 +4,7 @@ import blgSchema from '../configs/validators/blogvalidator.ts'
 import logger from '../configs/logger.ts'
 import type { Request, Response } from 'express'
 import { eq } from 'drizzle-orm'
-import { uploadToCloudinary } from '../configs/cloudinaryConfig.ts'
+import { deleteFromCloudinary, uploadToCloudinary } from '../configs/cloudinaryConfig.ts'
 
 
 export const createBlog = async (req: Request, res: Response) => {
@@ -43,6 +43,8 @@ export const createBlog = async (req: Request, res: Response) => {
             authorId
         }).returning()
 
+        await req.redisClient.del('all_blogs');
+
         logger.info('Blog created successfully')
         res.status(201).json({message: 'Blog created successfully', blog: newBlog[0]})
 
@@ -53,5 +55,118 @@ export const createBlog = async (req: Request, res: Response) => {
     }    
 }
 
+
+export const getAllBlogs = async (req: Request, res: Response) => {
+    try{
+        logger.info('Fetching all blogs')
+        const cacheKey = 'all_blogs';
+
+        const cachedBlogs = await req.redisClient.get(cacheKey);
+        if(cachedBlogs){
+            logger.info('Returning cached blogs');
+            return res.status(200).json({blogs: JSON.parse(cachedBlogs)});
+        }
+
+        const allBlogs = await db.select().from(blogs)
+
+        await req.redisClient.set(cacheKey, JSON.stringify(allBlogs), 'EX', 3600); 
+
+        res.status(200).json({blogs: allBlogs})
+    }catch(err){
+        logger.error('Error fetching blogs:', err)
+        res.status(500).json({ error: 'Internal server error' })
+    }
+}
+
+export const getBlogById = async (req: Request, res: Response) => {
+    try{
+        logger.info('Fetching blog by ID')
+        const blogId = String(req.params.id)
+
+        const blog = await db.select().from(blogs).where(eq(blogs.id, blogId))
+
+        if(blog.length === 0){
+            logger.error('Blog not found')
+            return res.status(404).json({error: 'Blog not found'})
+        }
+
+        res.status(200).json({blog: blog[0]})
+    }catch(err){
+        logger.error('Error fetching blog by ID:', err)
+        res.status(500).json({ error: 'Internal server error' })
+    }
+}
+
+export const updateBlog = async (req: Request, res: Response) => {
+    try{
+        logger.info('Updating blog')
+        const blogId = String(req.params.id)
+      
+        const {title, content} = req.body
+
+        const existingBlog = await db.select().from(blogs).where(eq(blogs.id, blogId))
+
+        if(existingBlog.length === 0){
+            logger.error('Blog not found')
+            return res.status(404).json({error: 'Blog not found'})
+        }
+        
+        let public_id: string | undefined;
+        let secure_url: string | undefined;
+
+       if (req.file) {
+        const result = await uploadToCloudinary(req.file.path);
+         public_id = result.public_id;
+         secure_url = result.secure_url;     
+       }
+          
+        const updatedBlod:any = {}
+
+        if(title) updatedBlod.title = title
+        if(content) updatedBlod.content = content
+        if(public_id) updatedBlod.imageId = public_id
+        if(secure_url) updatedBlod.imageUrl = secure_url
+
+        await db.update(blogs).set(updatedBlod).where(eq(blogs.id, blogId)).returning()
+
+      
+     
+        await req.redisClient.del('all_blogs');
+
+        logger.info('Blog updated successfully')
+        res.status(200).json({message: 'Blog updated successfully', blog: updatedBlod})
+    }catch(err){
+        logger.error('Error updating blog:', err)
+        res.status(500).json({ error: 'Internal server error' })
+    }
+}
+
+export const deleteBlog = async (req: Request, res: Response) => {
+    try{
+        logger.info('Deleting blog')
+        const blogId = String(req.params.id)
+
+        const existingBlog = await db.select().from(blogs).where(eq(blogs.id, blogId))
+
+        if(existingBlog.length === 0){
+            logger.error('Blog not found')
+            return res.status(404).json({error: 'Blog not found'})
+        }
+
+        await db.delete(blogs).where(eq(blogs.id, blogId))
+
+        if(existingBlog[0].imageId){
+            await deleteFromCloudinary(existingBlog[0].imageId)
+        }
+
+        await req.redisClient.del('all_blogs');
+
+        logger.info('Blog deleted successfully')
+        res.status(200).json({message: 'Blog deleted successfully'})
+    }catch(err){
+        logger.error('Error deleting blog:', err)
+        res.status(500).json({ error: 'Internal server error' })
+    }
+}
 
 

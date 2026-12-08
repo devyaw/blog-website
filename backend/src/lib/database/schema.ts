@@ -1,8 +1,9 @@
-import { pgTable, serial, text, timestamp, integer, varchar } from "drizzle-orm/pg-core";
+import { pgTable,  uuid, text, timestamp, integer, varchar } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
+
 export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
+  id: uuid("id").primaryKey().defaultRandom(),
   username: varchar("username", { length: 50 }).notNull().unique(),
   email: varchar("email", { length: 255 }).notNull().unique(),
   password: text("password").notNull(), // store a hash, never plain text
@@ -10,7 +11,7 @@ export const users = pgTable("users", {
 });
 
 export const blogs = pgTable("blogs", {
-  id: serial("id").primaryKey(),
+  id: uuid("id").primaryKey().defaultRandom(),
   title: varchar("title", { length: 255 }).notNull(),
   content: text("content").notNull(),
   imageId: text("image_id"),

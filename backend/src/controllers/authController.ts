@@ -84,12 +84,11 @@ export const verifyEmailController = async (req: Request, res: Response) => {
         }
 
         
-        await db.insert(users).values({
+       await db.insert(users).values({
             username: userData.username,
             email: userData.email,
             password: userData.password,
         });
-
        
         await req.redisClient.del(keyCache);
 

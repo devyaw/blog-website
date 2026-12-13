@@ -174,7 +174,7 @@ export const deleteUserController = async (req: Request, res: Response) => {
 
         const [user] = await db.select().from(users).where(eq(users.username, username));
         if (!user) {
-            logger.error(`User not found with username: ${username}`);
+            logger.error(`User with username: ${username} not found `);
             return res.status(404).json({ message: 'User not found' });
         }
 
@@ -194,7 +194,7 @@ export const updateUserController = async (req: Request, res: Response) => {
 
         const [user] = await db.select().from(users).where(eq(users.username, username));
         if (!user) {
-            logger.error(`User not found with username: ${username}`);
+            logger.error(`User with username: ${username} not found`);
             return res.status(404).json({ message: 'User not found' });
         }
 

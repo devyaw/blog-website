@@ -3,7 +3,7 @@ import {blogs,users} from '../lib/database/schema.ts'
 import blgSchema from '../configs/validators/blogvalidator.ts'
 import logger from '../configs/logger.ts'
 import type { Request, Response } from 'express'
-import { eq } from 'drizzle-orm'
+import { desc, eq } from 'drizzle-orm'
 import { deleteFromCloudinary, uploadToCloudinary } from '../configs/cloudinaryConfig.ts'
 
 
@@ -67,7 +67,7 @@ export const getAllBlogs = async (req: Request, res: Response) => {
             return res.status(200).json({blogs: JSON.parse(cachedBlogs)});
         }
 
-        const allBlogs = await db.select().from(blogs)
+        const allBlogs = await db.select().from(blogs).orderBy(desc(blogs.createdAt))
 
         await req.redisClient.set(cacheKey, JSON.stringify(allBlogs), 'EX', 3600); 
 

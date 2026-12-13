@@ -2,6 +2,16 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+@font-face{
+  font-family: text;
+  src: url('../public/fonts/Bonny-Variable.ttf');
+}
+
+@font-face{
+  font-family: heading;
+  src: url('../public/fonts/Tabular-Variable.ttf');
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -117,14 +127,23 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-  html {
-    @apply font-sans;
-  }
+body{
+  background-color: var(--background);
+  color: var(--foreground)
 }
+
+h1{
+  font-family: heading;
+  font-size: 1.5rem;
+  letter-spacing: 1px;
+  font-weight: 400;
+}
+
+h2,p,a{
+  font-family: text;
+  font-size: 1.3rem;
+  letter-spacing: 1px;
+  color: var(--chart-3);
+}
+
+
